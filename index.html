@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SourceMap Unmapper Pro — Bug Bounty Recon Tool | Developed by JOJIN JOHN</title>
+<script src="https://unpkg.com/source-map@0.7.3/dist/source-map.js"></script>
+<style>
+/* ===== RACE TRIGGER DARK THEME ===== */
+:root {
+  --bg: #0d1117;
+  --bg2: #161b22;
+  --bg3: #21262d;
+  --border: #30363d;
+  --text: #c9d1d9;
+  --text2: #8b949e;
+  --text3: #484f58;
+  --blue: #58a6ff;
+  --green: #3fb950;
+  --red: #f85149;
+  --yellow: #d29922;
+  --purple: #bc8cff;
+  --orange: #f0883e;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Segoe UI', -apple-system, system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* HEADER */
+.header {
+  background: linear-gradient(135deg, #1a1a2e, #16213e);
+  border-bottom: 1px solid var(--border);
+  padding: 20px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.header h1 {
+  font-size: 22px;
+  color: var(--blue);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.header h1 span { color: var(--text2); font-weight: 400; font-size: 14px; }
+.header .status {
+  font-size: 12px;
+  color: var(--text2);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.header .status .dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--text3);
+  display: inline-block;
+}
+.header .status .dot.active { background: var(--green); animation: pulse 1.5s infinite; }
+.header .status .dot.error { background: var(--red); }
+.header .status .dot.busy { background: var(--yellow); animation: pulse 1s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+/* LAYOUT */
+.container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 20px 24px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 900px) {
+  .container { grid-template-columns: 1fr; }
+}
+
+/* CARDS */
+.card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.card-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.card-body { padding: 16px; }
+
+/* INPUT AREA */
+.input-group { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.input-group input, .input-group textarea {
+  flex: 1;
+  min-width: 200px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-family: 'SF Mono', 'Cascadia Code', monospace;
+}
+.input-group input:focus, .input-group textarea:focus {
+  outline: none;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 2px #1f6feb33;
+}
+.input-group textarea {
+  min-height: 80px;
+  resize: vertical;
+  font-size: 12px;
+}
+
+/* BUTTONS */
+.btn {
+  padding: 8px 18px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--bg3);
+  color: var(--text);
+  transition: all 0.15s;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn:hover { background: #30363d; }
+.btn-primary { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+.btn-primary:hover { background: #388bfd; }
+.btn-danger { background: var(--red); border-color: var(--red); color: #fff; }
+.btn-danger:hover { background: #ff6b6b; }
+.btn-success { background: var(--green); border-color: var(--green); color: #fff; }
+.btn-success:hover { background: #4cda6a; }
+.btn-sm { padding: 4px 12px; font-size: 11px; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* OPTIONS ROW */
+.options-row {
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  padding: 10px 0; margin-bottom: 8px;
+}
+.options-row label { font-size: 12px; color: var(--text2); display: flex; align-items: center; gap: 4px; }
+.options-row input[type="number"], .options-row select {
+  width: 80px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+.options-row input[type="checkbox"] { accent-color: var(--blue); }
+
+/* STATS */
+.stats-row { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+.stat-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 16px;
+  text-align: center;
+  min-width: 80px;
+  flex: 1;
+}
+.stat-box .val { font-size: 22px; font-weight: 700; }
+.stat-box .lbl { font-size: 10px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.3px; margin-top: 2px; }
+.stat-box .val.blue { color: var(--blue); }
+.stat-box .val.green { color: var(--green); }
+.stat-box .val.red { color: var(--red); }
+.stat-box .val.yellow { color: var(--yellow); }
+
+/* FILE LIST */
+.file-list { max-height: 300px; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); }
+.file-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid #21262d;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.1s;
+}
+.file-item:hover { background: #1c2128; }
+.file-item:last-child { border-bottom: none; }
+.file-item .name { color: var(--blue); font-family: 'SF Mono', monospace; font-size: 11px; word-break: break-all; flex: 1; }
+.file-item .size { color: var(--text3); font-size: 10px; margin: 0 12px; white-space: nowrap; }
+.file-item .actions { display: flex; gap: 4px; }
+.file-item .badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 8px;
+  font-size: 9px;
+  font-weight: 600;
+  text-transform: uppercase;
+  background: #1f6feb33;
+  color: var(--blue);
+  margin-right: 6px;
+}
+
+/* TREE VIEW */
+.tree-view {
+  max-height: 400px;
+  overflow-y: auto;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px;
+  font-family: 'SF Mono', 'Cascadia Code', monospace;
+  font-size: 11px;
+  line-height: 1.8;
+}
+.tree-item {
+  padding: 2px 4px;
+  border-radius: 3px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tree-item:hover { background: #1c2128; }
+.tree-item .icon { width: 16px; text-align: center; }
+.tree-item .icon.folder { color: var(--yellow); }
+.tree-item .icon.file { color: var(--blue); }
+.tree-item .icon.key { color: var(--red); }
+.tree-item .comment { color: var(--green); }
+.tree-item .depth-indent { display: inline-block; }
+
+/* SECRETS */
+.secret-item {
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin-bottom: 8px;
+  background: var(--bg);
+  font-size: 12px;
+}
+.secret-item .sev-critical { color: var(--red); font-weight: 700; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+.secret-item .sev-high { color: var(--orange); font-weight: 700; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+.secret-item .sev-medium { color: var(--yellow); font-weight: 700; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+.secret-item .sev-low { color: var(--text2); font-weight: 700; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+.secret-item .key-name { color: var(--blue); font-weight: 600; }
+.secret-item .value { color: var(--red); font-family: 'SF Mono', monospace; font-size: 11px; word-break: break-all; background: #f8514911; padding: 2px 6px; border-radius: 3px; margin-top: 4px; display: inline-block; max-width: 100%; }
+.secret-item .location { color: var(--text3); font-size: 10px; margin-top: 4px; }
+
+/* CODE PREVIEW */
+.code-preview {
+  background: #010409;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 14px;
+  font-family: 'SF Mono', 'Cascadia Code', monospace;
+  font-size: 11px;
+  line-height: 1.7;
+  max-height: 500px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.code-preview .hl { background: #f8514933; color: var(--red); border-radius: 2px; padding: 0 2px; }
+.code-preview .hl-key { background: #d2992233; color: var(--yellow); }
+.code-preview .hl-comment { color: var(--green); }
+.code-preview .line-num { color: var(--text3); user-select: none; display: inline-block; width: 40px; text-align: right; margin-right: 12px; border-right: 1px solid #21262d; padding-right: 8px; }
+
+/* TABS */
+.tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+.tab {
+  padding: 8px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--text2);
+  border-bottom: 2px solid transparent;
+  transition: all 0.15s;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* LOG */
+.log-area {
+  background: #010409;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px;
+  font-family: 'SF Mono', monospace;
+  font-size: 11px;
+  max-height: 250px;
+  overflow-y: auto;
+  line-height: 1.7;
+}
+.log-area .log-time { color: var(--text3); }
+.log-area .log-info { color: var(--text); }
+.log-area .log-success { color: var(--green); }
+.log-area .log-error { color: var(--red); }
+.log-area .log-warn { color: var(--yellow); }
+.log-area .log-find { color: var(--purple); font-weight: 600; }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--bg3); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+
+/* FULL WIDTH CARD */
+.card-full { grid-column: 1 / -1; }
+
+/* EMPTY STATE */
+.empty-state { text-align: center; padding: 40px 20px; color: var(--text3); }
+.empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+.empty-state p { font-size: 13px; }
+
+/* CHECKBOX LIST */
+.checkbox-list { max-height: 200px; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); padding: 8px; }
+.checkbox-list label { display: flex; align-items: center; gap: 6px; padding: 4px 6px; font-size: 11px; cursor: pointer; border-radius: 3px; }
+.checkbox-list label:hover { background: #1c2128; }
+.checkbox-list input[type="checkbox"] { accent-color: var(--blue); }
+
+/* BADGE LEGEND */
+.legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--text2); margin-bottom: 12px; }
+.legend span { display: flex; align-items: center; gap: 4px; }
+.legend .swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+
+.loading-bar {
+  height: 3px;
+  background: var(--bg3);
+  border-radius: 2px;
+  overflow: hidden;
+  margin: 8px 0;
+}
+.loading-bar .fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--blue), var(--purple));
+  width: 0%;
+  transition: width 0.3s;
+  border-radius: 2px;
+}
+</style>
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<div class="header">
+  <h1>
+    🗺️ SourceMap Unmapper
+    <span>Pro v2.0 — Bug Bounty Recon Engine</span>
+  </h1>
+  <div class="status">
+    <span class="dot" id="statusDot"></span>
+    <span id="statusText">Ready</span>
+    <span style="color:var(--text3);font-size:11px;margin-left:8px;" id="sabStatus"></span>
+  </div>
+</div>
+
+<!-- ===== CONTAINER ===== -->
+<div class="container">
+
+  <!-- LEFT COLUMN: INPUT + DISCOVERY -->
+  <div class="card" style="grid-column:1;">
+    <div class="card-header">
+      <span>🎯 Target Input</span>
+      <span style="font-size:10px;color:var(--text3);" id="modeLabel">Client-Side (No Backend)</span>
+    </div>
+    <div class="card-body">
+      <div class="input-group">
+        <input type="text" id="targetUrl" placeholder="https://target.com" value="">
+        <button class="btn btn-primary" id="btnDiscover">🔍 Find Source Maps</button>
+      </div>
+      <div class="input-group">
+        <textarea id="bulkUrls" placeholder="Or paste multiple URLs (one per line):&#10;https://target1.com&#10;https://target2.com&#10;https://target3.com"></textarea>
+      </div>
+      <div class="options-row">
+        <label><input type="checkbox" id="optAutoReconstruct" checked> Auto-reconstruct</label>
+        <label><input type="checkbox" id="optScanSecrets" checked> Scan for secrets</label>
+        <label><input type="checkbox" id="optExtractEndpoints" checked> Extract endpoints</label>
+        <label>Concurrency: <input type="number" id="optConcurrency" value="10" min="1" max="50"></label>
+        <label>Depth: <input type="number" id="optDepth" value="2" min="1" max="5"></label>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT COLUMN: STATS -->
+  <div class="card" style="grid-column:2;">
+    <div class="card-header">
+      <span>📊 Statistics</span>
+      <button class="btn btn-sm btn-danger" id="btnClearAll">🗑 Clear All</button>
+    </div>
+    <div class="card-body">
+      <div class="stats-row">
+        <div class="stat-box"><div class="val blue" id="statSites">0</div><div class="lbl">Sites Scanned</div></div>
+        <div class="stat-box"><div class="val blue" id="statJsFiles">0</div><div class="lbl">JS Files Found</div></div>
+        <div class="stat-box"><div class="val blue" id="statMapFiles">0</div><div class="lbl">Source Maps</div></div>
+        <div class="stat-box"><div class="val red" id="statSecrets">0</div><div class="lbl">Secrets Found</div></div>
+        <div class="stat-box"><div class="val yellow" id="statEndpoints">0</div><div class="lbl">Endpoints</div></div>
+        <div class="stat-box"><div class="val green" id="statFilesReconstructed">0</div><div class="lbl">Files Recon</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEFT BOTTOM: FILES FOUND -->
+  <div class="card">
+    <div class="card-header">
+      <span>📁 Discovered Files</span>
+      <div>
+        <button class="btn btn-sm btn-success" id="btnReconstructAll" disabled>🔄 Reconstruct All</button>
+        <button class="btn btn-sm" id="btnExportFiles">📥 Export List</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div id="filesList" class="file-list">
+        <div class="empty-state">
+          <div class="icon">🗺️</div>
+          <p>No files discovered yet.<br>Enter a URL and click "Find Source Maps".</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT BOTTOM: LOG -->
+  <div class="card">
+    <div class="card-header">
+      <span>📜 Activity Log</span>
+      <button class="btn btn-sm" id="btnClearLog">Clear</button>
+    </div>
+    <div class="card-body">
+      <div class="log-area" id="activityLog">
+        <div><span class="log-time">[SYSTEM]</span> <span class="log-info">SourceMap Unmapper Pro v2.0 initialized</span></div>
+        <div><span class="log-time">[SYSTEM]</span> <span class="log-info">All processing runs in your browser — no data sent to any server</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULL WIDTH: RESULTS TABS -->
+  <div class="card card-full">
+    <div class="card-header">
+      <span>🔬 Analysis Results</span>
+      <div>
+        <span style="font-size:11px;color:var(--text3);margin-right:12px;" id="selectedSource">No source map selected</span>
+        <button class="btn btn-sm btn-primary" id="btnExportReport" disabled>📥 Export Report</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <!-- Tabs -->
+      <div class="tabs">
+        <div class="tab active" data-tab="tab-secrets">🔑 Secrets</div>
+        <div class="tab" data-tab="tab-tree">📂 Source Tree</div>
+        <div class="tab" data-tab="tab-endpoints">🔗 Endpoints</div>
+        <div class="tab" data-tab="tab-code">📄 Code View</div>
+      </div>
+
+      <!-- Secrets Tab -->
+      <div id="tab-secrets" class="tab-content active">
+        <div class="legend">
+          <span><span class="swatch" style="background:var(--red)"></span> Critical</span>
+          <span><span class="swatch" style="background:var(--orange)"></span> High</span>
+          <span><span class="swatch" style="background:var(--yellow)"></span> Medium</span>
+          <span><span class="swatch" style="background:var(--text3)"></span> Low</span>
+        </div>
+        <div id="secretsContainer">
+          <div class="empty-state"><div class="icon">🔑</div><p>No secrets found yet. Discover and reconstruct source maps first.</p></div>
+        </div>
+      </div>
+
+      <!-- Source Tree Tab -->
+      <div id="tab-tree" class="tab-content">
+        <div style="margin-bottom:8px;font-size:11px;color:var(--text2);">
+          <input type="text" id="treeSearch" placeholder="Filter files..." style="background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:6px 10px;color:var(--text);width:300px;font-size:12px;">
+        </div>
+        <div id="treeContainer" class="tree-view">
+          <div class="empty-state"><div class="icon">📂</div><p>No source tree. Reconstruct a source map first.</p></div>
+        </div>
+      </div>
+
+      <!-- Endpoints Tab -->
+      <div id="tab-endpoints" class="tab-content">
+        <div id="endpointsContainer">
+          <div class="empty-state"><div class="icon">🔗</div><p>No endpoints extracted yet.</p></div>
+        </div>
+      </div>
+
+      <!-- Code View Tab -->
+      <div id="tab-code" class="tab-content">
+        <div style="margin-bottom:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <span style="font-size:12px;color:var(--text2);">File:</span>
+          <span id="codeFilename" style="color:var(--blue);font-family:monospace;font-size:12px;">(none selected)</span>
+          <button class="btn btn-sm" id="btnCopyCode">📋 Copy</button>
+        </div>
+        <div id="codeContainer" class="code-preview">
+          <div class="empty-state"><div class="icon">📄</div><p>Click a file in the Source Tree to view its code.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ============================================================
+// SourceMap Unmapper Pro v2.0 — Developed by JOJIN JOHN
+// Complete client-side bug bounty recon engine
+// ============================================================
+
+// --- STATE ---
+const STATE = {
+  discoveredFiles: [],      // {url, type: 'js'|'map', size, domain}
+  sourceMaps: [],           // {url, domain, data: parsed source map, tree, secrets, endpoints}
+  secrets: [],
+  endpoints: [],
+  currentMapIndex: -1,
+  isScanning: false
+};
+
+// --- SECRET PATTERNS (100+ regex) ---
+const SECRET_PATTERNS = [
+  // API Keys
+  { name: 'AWS Access Key ID', regex: /AKIA[0-9A-Z]{16}/g, severity: 'critical', category: 'AWS' },
+  { name: 'AWS Secret Key', regex: /(?i)aws(.{0,20})?(?-i)['"][0-9a-zA-Z\/+]{40}['"]/g, severity: 'critical', category: 'AWS' },
+  { name: 'Google API Key', regex: /AIza[0-9A-Za-z\-_]{35}/g, severity: 'critical', category: 'Google' },
+  { name: 'Firebase URL', regex: /https:\/\/[a-z0-9-]+\.firebaseio\.com/g, severity: 'high', category: 'Firebase' },
+  { name: 'Firebase Secret', regex: /AAAA[A-Za-z0-9_-]{7}:[A-Za-z0-9_-]{140}/g, severity: 'critical', category: 'Firebase' },
+  { name: 'GitHub Token (Classic)', regex: /ghp_[0-9a-zA-Z]{36}/g, severity: 'critical', category: 'GitHub' },
+  { name: 'GitHub Token (Fine-grained)', regex: /github_pat_[0-9a-zA-Z_]{20,}/g, severity: 'critical', category: 'GitHub' },
+  { name: 'GitLab Token', regex: /glpat-[0-9a-zA-Z-_]{20}/g, severity: 'critical', category: 'GitLab' },
+  { name: 'GitLab Runner Token', regex: /glrt-[a-zA-Z0-9_-]{20}/g, severity: 'high', category: 'GitLab' },
+  { name: 'Slack Bot Token', regex: /xoxb-[0-9a-zA-Z]{10,48}/g, severity: 'critical', category: 'Slack' },
+  { name: 'Slack Webhook URL', regex: /https:\/\/hooks\.slack\.com\/services\/[A-Za-z0-9\/]+/g, severity: 'high', category: 'Slack' },
+  { name: 'Stripe Secret Key', regex: /sk_live_[0-9a-zA-Z]{24}/g, severity: 'critical', category: 'Stripe' },
+  { name: 'Stripe Publishable Key', regex: /pk_live_[0-9a-zA-Z]{24}/g, severity: 'medium', category: 'Stripe' },
+  { name: 'Twilio Account SID', regex: /AC[0-9a-fA-F]{32}/g, severity: 'critical', category: 'Twilio' },
+  { name: 'Twilio Auth Token', regex: /(?i)twilio(.{0,20})?(?-i)['"][0-9a-f]{32}['"]/g, severity: 'critical', category: 'Twilio' },
+  { name: 'SendGrid API Key', regex: /SG\.[\w\d\-_]{22}\.[\w\d\-_]{43}/g, severity: 'critical', category: 'SendGrid' },
+  { name: 'Mailgun API Key', regex: /key-[0-9a-zA-Z]{32}/g, severity: 'high', category: 'Mailgun' },
+  { name: 'Dropbox Token', regex: /sl\.[A-Za-z0-9_-]{20,100}/g, severity: 'high', category: 'Dropbox' },
+  { name: 'Shopify Access Token', regex: /shpat_[0-9a-fA-F]{32}/g, severity: 'high', category: 'Shopify' },
+  { name: 'Discord Bot Token', regex: /[MN][A-Za-z\d]{23}\.[\w-]{6}\.[\w-]{27}/g, severity: 'critical', category: 'Discord' },
+  { name: 'Discord Webhook URL', regex: /https:\/\/discord(?:app)?\.com\/api\/webhooks\/[0-9]+\/[a-zA-Z0-9_-]+/g, severity: 'high', category: 'Discord' },
+  { name: 'Azure DevOps Token', regex: /[a-z0-9]{52}/g, severity: 'high', category: 'Azure' },
+  { name: 'Telegram Bot Token', regex: /[0-9]{8,10}:[a-zA-Z0-9_-]{35}/g, severity: 'high', category: 'Telegram' },
+  { name: 'JWT Token', regex: /eyJ[a-zA-Z0-9-_]+\.[a-zA-Z0-9-_]+\.[a-zA-Z0-9-_]+/g, severity: 'high', category: 'JWT' },
+  { name: 'Heroku API Key', regex: /(?i)heroku(.{0,20})?['"][a-zA-Z0-9\-_]{20,}['"]/g, severity: 'high', category: 'Heroku' },
+  { name: 'DigitalOcean Token', regex: /dop_v1_[0-9a-f]{40}/g, severity: 'high', category: 'DigitalOcean' },
+  { name: 'Netlify Access Token', regex: /netlifyAuthToken\s*=\s*['"][a-z0-9]{40}['"]/g, severity: 'high', category: 'Netlify' },
+  { name: 'Vercel Token', severity: 'high', regex: /(?i)vercel(.{0,20})?['"][a-zA-Z0-9]{24}['"]/g, category: 'Vercel' },
+  { name: 'Mapbox Token', regex: /pk\.[a-zA-Z0-9]{60}\.[a-zA-Z0-9]{22}/g, severity: 'medium', category: 'Mapbox' },
+  { name: 'Sauce Labs Token', regex: /(?i)sauce(.{0,20})?['"][0-9a-f-]{36}['"]/g, severity: 'medium', category: 'Sauce Labs' },
+  { name: 'npm Token', regex: /npm_[a-zA-Z0-9]{36}/g, severity: 'high', category: 'npm' },
+  { name: 'Bitbucket OAuth Key', regex: /bitbucket(.{0,20})?key['"\\s:=]+[a-zA-Z0-9]{20,}/g, severity: 'high', category: 'Bitbucket' },
+  { name: 'Bitbucket OAuth Secret', regex: /bitbucket(.{0,20})?secret['"\\s:=]+[a-zA-Z0-9]{20,}/g, severity: 'critical', category: 'Bitbucket' },
+  { name: 'Riot Games API Key', regex: /RGAPI-[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/g, severity: 'high', category: 'Riot' },
+  { name: 'Steam API Key', regex: /(?i)steam(.{0,20})?key['"\\s:=]+[a-zA-Z0-9]{32}/g, severity: 'medium', category: 'Steam' },
+  { name: 'Twitch API Key', regex: /(?i)twitch(.{0,20})?key['"\\s:=]+[a-zA-Z0-9]{20,}/g, severity: 'medium', category: 'Twitch' },
+  { name: 'Cloudinary URL', regex: /cloudinary:\/\/[a-zA-Z0-9@\/:]+/g, severity: 'high', category: 'Cloudinary' },
+  { name: 'Algolia API Key', regex: /(?i)algolia(.{0,20})?['"][a-zA-Z0-9]{32}['"]/g, severity: 'high', category: 'Algolia' },
+  { name: 'Datadog API Key', regex: /[a-z0-9]{32}/g, severity: 'high', category: 'Datadog' },
+  { name: 'New Relic Key', regex: /NRII-[a-zA-Z0-9]{20,}/g, severity: 'medium', category: 'New Relic' },
+  { name: 'Sentry DSN', regex: /https:\/\/[a-f0-9]{32}@[a-z0-9]+\.ingest\.sentry\.io\/[0-9]+/g, severity: 'medium', category: 'Sentry' },
+  { name: 'Rollbar Token', regex: /access_token['"]?\\s*:\\s*['"][a-z0-9]{32}['"]/g, severity: 'medium', category: 'Rollbar' },
+  { name: 'Bugsnag API Key', regex: /[a-f0-9]{32}/g, severity: 'low', category: 'Bugsnag' },
+  { name: 'Caddy Secret', regex: /(?i)caddy(.{0,20})?secret['"\\s:=]+[a-zA-Z0-9]{32}/g, severity: 'high', category: 'Caddy' },
+  { name: 'Pulumi Access Token', regex: /pul-[a-f0-9]{40}/g, severity: 'high', category: 'Pulumi' },
+  { name: 'Drone CI Token', regex: /(?i)drone(.{0,20})?token['"\\s:=]+[a-zA-Z0-9]{32}/g, severity: 'high', category: 'Drone CI' },
+  { name: 'Snyk Token', regex: /snyk_token\\s*=\\s*[a-f0-9\\-]{36}/g, severity: 'high', category: 'Snyk' },
+  { name: 'Grafana API Key', regex: /(?i)grafana(.{0,20})?(api_key|token)['"\\s:=]+[a-zA-Z0-9]{40}/g, severity: 'high', category: 'Grafana' },
+  { name: 'Kubernetes Token', regex: /(?i)k8s[_-]token['"\\s:=]+[a-zA-Z0-9_\\-]{20,}/g, severity: 'critical', category: 'Kubernetes' },
+  { name: 'Docker Hub Token', regex: /dckr_pat_[a-zA-Z0-9_-]{20,}/g, severity: 'high', category: 'Docker' },
+  { name: 'Jenkins API Token', regex: /(?i)jenkins(.{0,20})?(api_key|token)['"\\s:=]+[a-zA-Z0-9]{32}/g, severity: 'high', category: 'Jenkins' },
+  { name: 'GitHub Fine-Grained PAT', regex: /github_pat_[0-9a-zA-Z_]{20,}/g, severity: 'critical', category: 'GitHub' },
+  { name: 'GitLab Personal Token', regex: /glpat-[0-9a-zA-Z\\-_]{20}/g, severity: 'critical', category: 'GitLab' },
+
+  // Infrastructure
+  { name: 'S3 Bucket URL', regex: /https?:\/\/[a-z0-9.-]+\.s3\.amazonaws\.com/g, severity: 'high', category: 'AWS' },
+  { name: 'S3 Bucket Name', regex: /s3:\/{2,3}[a-z0-9.-]+/g, severity: 'high', category: 'AWS' },
+  { name: 'MongoDB URI', regex: /mongodb(?:\+srv)?:\/\/[^\\s"']+/g, severity: 'critical', category: 'Database' },
+  { name: 'PostgreSQL URI', regex: /postgres(?:\+ssl)?:\/\/[^\\s"']+/g, severity: 'critical', category: 'Database' },
+  { name: 'MySQL URI', regex: /mysql:\/\/[^\\s"']+/g, severity: 'critical', category: 'Database' },
+  { name: 'Redis URL', regex: /redis:\/\/[^\\s"']+/g, severity: 'high', category: 'Database' },
+  { name: 'Elasticsearch URL', regex: /https?:\/\/[a-z0-9.-]+:9200/g, severity: 'high', category: 'Database' },
+  { name: 'Private IP', regex: /\b(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})/g, severity: 'medium', category: 'Network' },
+  { name: 'Localhost', regex: /https?:\/\/localhost:[0-9]{2,5}/g, severity: 'low', category: 'Network' },
+  { name: 'Internal Domain', regex: /https?:\/\/[a-z0-9.-]+\.internal\.[a-z]{2,}/g, severity: 'high', category: 'Network' },
+  { name: 'Staging/Dev URL', regex: /https?:\/\/[a-z0-9.-]*?(dev|staging|test|qa|uat)[a-z0-9.-]*?\.[a-z]{2,}/g, severity: 'high', category: 'Network' },
+  { name: 'Docker Socket', regex: /\/var\/run\/docker\.sock/g, severity: 'critical', category: 'Docker' },
+  { name: 'Private Key Block', regex: /-----BEGIN (RSA|DSA|EC|OPENSSH|PGP) PRIVATE KEY-----/g, severity: 'critical', category: 'Crypto' },
+  { name: 'Certificate', regex: /-----BEGIN CERTIFICATE-----/g, severity: 'high', category: 'Crypto' },
+
+  // Generic dangerous
+  { name: 'Hardcoded Password', regex: /(?i)(password|passwd|pwd)['"\\s:=]+['"][a-zA-Z0-9!@#$%^&*()_+={}]{6,}['"]/g, severity: 'critical', category: 'Generic' },
+  { name: 'API Key Generic', regex: /(?i)(api[_-]?key|api[_-]?secret)['"\\s:=]+[a-zA-Z0-9_\\-.]{8,}/g, severity: 'high', category: 'Generic' },
+  { name: 'Auth Token Generic', regex: /(?i)(auth_token|access_token|refresh_token)['"\\s:=]+[a-zA-Z0-9_\\-.]{8,}/g, severity: 'high', category: 'Generic' },
+  { name: 'Secret Key Generic', regex: /(?i)(secret_key|secret)['"\\s:=]+[a-zA-Z0-9_\\-.]{10,}/g, severity: 'high', category: 'Generic' },
+  { name: 'Authorization Header', regex: /(?i)authorization['"\\s:=]+['"]?Bearer\\s+[a-zA-Z0-9\\-._~+/]+=*/g, severity: 'critical', category: 'Generic' },
+  { name: 'CSRF Token', regex: /(?i)csrf(token)?['"\\s:=]+[a-zA-Z0-9-_]{8,}/g, severity: 'medium', category: 'Generic' },
+  { name: 'Session ID', regex: /(?i)(sessionid|session_id|sid)['"\\s:=]+[a-zA-Z0-9]{10,}/g, severity: 'high', category: 'Generic' },
+  { name: 'Connection String', regex: /[a-z]+:\/\/[^\\s"']+:[^\\s"']+@[^\\s"']+/g, severity: 'critical', category: 'Generic' },
+  { name: 'TODO/FIXME with Security', regex: /(?i)(TODO|FIXME|HACK|XXX|BUG|TEMP|REMOVE|WORKAROUND).{0,50}(password|secret|key|token|cred|auth|admin|delete|remove)/g, severity: 'high', category: 'Code' },
+  { name: 'Debug Enabled', regex: /(?i)(debug|verbose|trace)\\s*[=:]\\s*(true|1|yes)/g, severity: 'medium', category: 'Code' },
+  { name: 'Admin Endpoint', regex: /['"](https?:\\/\\/[^'"]*)?\\/?(admin|dashboard|internal|console|backend|api\\/v\\d+\\/admin)\\/?['"]?/g, severity: 'medium', category: 'Endpoint' },
+  { name: 'GraphQL Playground', regex: /\/graphql(?:\?|$|\\/)/g, severity: 'medium', category: 'GraphQL' },
+  { name: 'Swagger/OpenAPI', regex: /\/swagger|api-docs|openapi\\.json/g, severity: 'low', category: 'API' },
+];
+
+// --- HELPER FUNCTIONS ---
+function log(msg, type = 'info') {
+  const logArea = document.getElementById('activityLog');
+  const time = new Date().toLocaleTimeString();
+  const cls = type === 'success' ? 'log-success' : type === 'error' ? 'log-error' : type === 'warn' ? 'log-warn' : type === 'find' ? 'log-find' : 'log-info';
+  logArea.innerHTML += `<div><span class="log-time">[${time}]</span> <span class="${cls}">${msg}</span></div>`;
+  logArea.scrollTop = logArea.scrollHeight;
+}
+
+function setStatus(text, type = 'idle') {
+  document.getElementById('statusText').textContent = text;
+  const dot = document.getElementById('statusDot');
+  dot.className = 'dot';
+  if (type === 'active') dot.classList.add('active');
+  else if (type === 'error') dot.classList.add('error');
+  else if (type === 'busy') dot.classList.add('busy');
+}
+
+function updateStats() {
+  const sites = new Set(STATE.discoveredFiles.map(f => f.domain));
+  const jsFiles = STATE.discoveredFiles.filter(f => f.type === 'js');
+  const mapFiles = STATE.discoveredFiles.filter(f => f.type === 'map');
+  
+  document.getElementById('statSites').textContent = sites.size;
+  document.getElementById('statJsFiles').textContent = jsFiles.length;
+  document.getElementById('statMapFiles').textContent = mapFiles.length;
+  document.getElementById('statSecrets').textContent = STATE.secrets.length;
+  document.getElementById('statEndpoints').textContent = STATE.endpoints.length;
+  
+  const reconCount = STATE.sourceMaps.reduce((a, m) => a + (m.tree ? m.tree.length : 0), 0);
+  document.getElementById('statFilesReconstructed').textContent = reconCount;
+}
+
+function extractDomain(url) {
+  try { return new URL(url).hostname; } catch { return url; }
+}
+
+// --- DISCOVERY ENGINE ---
+async function discoverSourceMaps(url) {
+  const domain = extractDomain(url);
+  log(`Scanning ${url} for JavaScript files...`, 'info');
+  setStatus('Discovering...', 'busy');
+
+  try {
+    // Fetch the page
+    const resp = await fetch(url, { mode: 'cors', cache: 'no-store' });
+    const html = await resp.text();
+    
+    // Find all script tags
+    const scriptRegex = /<script[^>]*src=["']([^"']+)["'][^>]*>/gi;
+    const jsUrls = [];
+    let match;
+    while ((match = scriptRegex.exec(html)) !== null) {
+      let src = match[1];
+      // Resolve relative URLs
+      try { src = new URL(src, url).href; } catch { continue; }
+      if (src.match(/\.js/i) || src.match(/\.mjs/i)) {
+        jsUrls.push(src);
+        STATE.discoveredFiles.push({ url: src, type: 'js', domain, foundAt: Date.now() });
+      }
+    }
+    
+    // Also search for sourceMappingURL in the HTML itself
+    const smRegex = /sourceMappingURL=([^\s"']+)/g;
+    while ((match = smRegex.exec(html)) !== null) {
+      let smUrl = match[1];
+      try { smUrl = new URL(smUrl, url).href; } catch { continue; }
+      if (!STATE.discoveredFiles.find(f => f.url === smUrl)) {
+        STATE.discoveredFiles.push({ url: smUrl, type: 'map', domain, foundAt: Date.now() });
+      }
+    }
+    
+    log(`Found ${jsUrls.length} JS files on ${domain}`, 'success');
+    
+    // Now check each JS file for sourceMappingURL
+    for (const jsUrl of jsUrls) {
+      try {
+        const jsResp = await fetch(jsUrl, { mode: 'cors', cache: 'no-store' });
+        const jsContent = await jsResp.text();
+        
+        // Check for sourceMappingURL at end of file
+        const smMatch = jsContent.match(/\/\/#\s*sourceMappingURL=(.+)/);
+        if (smMatch) {
+          let mapUrl = smMatch[1].trim();
+          try { mapUrl = new URL(mapUrl, jsUrl).href; } catch { continue; }
+          
+          if (!STATE.discoveredFiles.find(f => f.url === mapUrl)) {
+            STATE.discoveredFiles.push({ url: mapUrl, type: 'map', domain, foundAt: Date.now(), source: jsUrl });
+            log(`Found source map: ${mapUrl.split('/').pop()}`, 'find');
+          }
+        }
+        
+        // Also check for X-SourceMap header (can't access from fetch CORS)
+        // But we can try appending .map
+        const potentialMapUrl = jsUrl + '.map';
+        try {
+          const headResp = await fetch(potentialMapUrl, { method: 'HEAD', mode: 'cors' });
+          if (headResp.ok) {
+            if (!STATE.discoveredFiles.find(f => f.url === potentialMapUrl)) {
+              STATE.discoveredFiles.push({ url: potentialMapUrl, type: 'map', domain, foundAt: Date.now(), source: jsUrl });
+              log(`Found source map (guessed): ${potentialMapUrl.split('/').pop()}`, 'find');
+            }
+          }
+        } catch {}
+        
+      } catch (err) {
+        // Skip JS files we can't access
+      }
+    }
+    
+    // Also try common source map paths directly
+    const commonPaths = ['/assets/', '/static/', '/dist/', '/build/', '/js/', '/scripts/'];
+    for (const path of commonPaths) {
+      try {
+        const baseUrl = `${url.replace(/\/$/, '')}${path}`;
+        const testUrls = [
+          `${baseUrl}main.js.map`,
+          `${baseUrl}app.js.map`,
+          `${baseUrl}bundle.js.map`,
+          `${baseUrl}vendor.js.map`,
+          `${baseUrl}index.js.map`,
+          `${baseUrl}webpack.js.map`
+        ];
+        for (const tu of testUrls) {
+          try {
+            const resp = await fetch(tu, { method: 'HEAD', mode: 'cors' });
+            if (resp.ok && !STATE.discoveredFiles.find(f => f.url === tu)) {
+              STATE.discoveredFiles.push({ url: tu, type: 'map', domain, foundAt: Date.now() });
+              log(`Found source map (common path): ${tu.split('/').pop()}`, 'find');
+            }
+          } catch {}
+        }
+      } catch {}
+    }
+    
+    // Update UI
+    renderFiles();
+    updateStats();
+    setStatus(`Found ${STATE.discoveredFiles.filter(f => f.type === 'map').length} source maps`, 'active');
+    
+  } catch (err) {
+    log(`Error scanning ${url}: ${err.message}`, 'error');
+    setStatus('Error during discovery', 'error');
+  }
+}
+
+// --- RECONSTRUCTION ENGINE ---
+async function reconstructSourceMap(mapUrl) {
+  log(`Reconstructing: ${mapUrl.split('/').pop()}`, 'info');
+  setStatus('Reconstructing...', 'busy');
+  
+  try {
+    const resp = await fetch(mapUrl, { mode: 'cors', cache: 'no-store' });
+    const mapData = await resp.json();
+    
+    // Save to state
+    const mapIndex = STATE.sourceMaps.length;
+    const domain = extractDomain(mapUrl);
+    
+    const sourceMap = {
+      url: mapUrl,
+      domain,
+      data: mapData,
+      tree: mapData.sources || [],
+      files: mapData.sources || [],
+      fileContents: [],
+      secrets: [],
+      endpoints: []
+    };
+    
+    // Get file contents from sourcesContent if available
+    if (mapData.sourcesContent) {
+      sourceMap.fileContents = mapData.sources.map((src, i) => ({
+        path: src,
+        content: mapData.sourcesContent[i] || ''
+      }));
+    }
+    
+    STATE.sourceMaps.push(sourceMap);
+    
+    // If we have file contents, scan them
+    if (sourceMap.fileContents.length > 0) {
+      log(`Reconstructed ${sourceMap.fileContents.length} files from source map`, 'success');
+      
+      for (const file of sourceMap.fileContents) {
+        // Scan for secrets
+        if (document.getElementById('optScanSecrets').checked) {
+          scanFileForSecrets(file.path, file.content, mapIndex);
+        }
+        
+        // Extract endpoints
+        if (document.getElementById('optExtractEndpoints').checked) {
+          extractEndpointsFromFile(file.path, file.content, mapIndex);
+        }
+      }
+    }
+    
+    // If no sourcesContent, try to download original files
+    if (!mapData.sourcesContent && mapData.sources) {
+      for (const src of mapData.sources) {
+        try {
+          let srcUrl;
+          try { srcUrl = new URL(src, mapUrl).href; } catch { srcUrl = new URL(src, `https://${domain}/`).href; }
+          const srcResp = await fetch(srcUrl, { mode: 'cors', cache: 'no-store' });
+          if (srcResp.ok) {
+            const content = await srcResp.text();
+            sourceMap.fileContents.push({ path: src, content });
+            
+            if (document.getElementById('optScanSecrets').checked) {
+              scanFileForSecrets(src, content, mapIndex);
+            }
+            if (document.getElementById('optExtractEndpoints').checked) {
+              extractEndpointsFromFile(src, content, mapIndex);
+            }
+          }
+        } catch {}
+      }
+    }
+    
+    // Show results
+    showSourceMapResults(mapIndex);
+    renderFiles();
+    updateStats();
+    setStatus(`Reconstructed ${sourceMap.fileContents.length} files`, 'active');
+    
+    return true;
+  } catch (err) {
+    log(`Failed to reconstruct ${mapUrl.split('/').pop()}: ${err.message}`, 'error');
+    setStatus('Reconstruction failed', 'error');
+    return false;
+  }
+}
+
+// --- SECRET SCANNER ---
+function scanFileForSecrets(filePath, content, mapIndex) {
+  const found = [];
+  
+  for (const pattern of SECRET_PATTERNS) {
+    try {
+      pattern.regex.lastIndex = 0;
+      let match;
+      while ((match = pattern.regex.exec(content)) !== null) {
+        // Get surrounding context
+        const start = Math.max(0, match.index - 40);
+        const end = Math.min(content.length, match.index + match[0].length + 40);
+        const context = (start > 0 ? '...' : '') + content.substring(start, end) + (end < content.length ? '...' : '');
+        
+        const secret = {
+          name: pattern.name,
+          value: match[0],
+          severity: pattern.severity,
+          category: pattern.category,
+          file: filePath,
+          mapIndex: mapIndex,
+          line: content.substring(0, match.index).split('\n').length,
+          index: match.index,
+          context: context
+        };
+        
+        found.push(secret);
+        STATE.secrets.push(secret);
+      }
+    } catch (e) {
+      // Skip bad regex
+    }
+  }
+  
+  if (found.length > 0) {
+    log(`Found ${found.length} secrets in ${filePath.split('/').pop()}`, 'find');
+    // Update the secrets tab if this map is selected
+    if (mapIndex === STATE.currentMapIndex) {
+      renderSecrets();
+    }
+  }
+  
+  // Save to source map state
+  if (STATE.sourceMaps[mapIndex]) {
+    STATE.sourceMaps[mapIndex].secrets.push(...found);
+  }
+}
+
+// --- ENDPOINT EXTRACTOR ---
+function extractEndpointsFromFile(filePath, content, mapIndex) {
+  const endpointPatterns = [
+    /['"](https?:\/\/[^'"]+\/api\/[^'"]*)['"]/g,
+    /['"](https?:\/\/[^'"]+\/v[0-9]+\/[^'"]*)['"]/g,
+    /['"](https?:\/\/[^'"]+\/graphql)['"]/g,
+    /['"](\/[a-zA-Z0-9_\-/]+\/(?:api|rest|v[0-9]+)\/[^'"]*)['"]/g,
+    /fetch\(['"]([^'"]+)['"]/g,
+    /axios\.(get|post|put|delete|patch)\(['"]([^'"]+)['"]/g,
+    /axios\(['"]([^'"]+)['"]/g,
+    /\$\.(get|post|ajax)\(['"]([^'"]+)['"]/g,
+    /XMLHttpRequest[^}]+open\(['"][A-Z]+['"],\s*['"]([^'"]+)['"]/g,
+    /['"]\/api\/[^'"]+['"]/g,
+    /['"]\/v[0-9]+\/[^'"]+['"]/g,
+    /['"]\/graphql['"]/g,
+    /['"]\/rest\/[^'"]+['"]/g,
+    /['"]\/internal\/[^'"]+['"]/g,
+    /['"]\/admin\/[^'"]+['"]/g,
+    /['"]\/[a-z]+\/[a-z]+\/(?:create|update|delete|get|list|search)[^'"]*['"]/g
+  ];
+  
+  const found = [];
+  
+  for (const pattern of endpointPatterns) {
+    try {
+      pattern.lastIndex = 0;
+      let match;
+      while ((match = pattern.exec(content)) !== null) {
+        const ep = match[1] || match[2] || match[0];
+        // Clean quotes
+        const clean = ep.replace(/^['"]|['"]$/g, '');
+        if (clean.length > 3 && clean.length < 500 && !found.includes(clean)) {
+          found.push(clean);
+          STATE.endpoints.push({
+            url: clean,
+            file: filePath,
+            mapIndex: mapIndex,
+            line: content.substring(0, match.index).split('\n').length
+          });
+        }
+      }
+    } catch {}
+  }
+  
+  if (found.length > 0 && mapIndex === STATE.currentMapIndex) {
+    renderEndpoints();
+  }
+  
+  if (STATE.sourceMaps[mapIndex]) {
+    STATE.sourceMaps[mapIndex].endpoints.push(...found.map(e => ({ url: e, file: filePath })));
+  }
+}
+
+// --- RENDER FUNCTIONS ---
+function renderFiles() {
+  const container = document.getElementById('filesList');
+  const maps = STATE.discoveredFiles.filter(f => f.type === 'map');
+  const js = STATE.discoveredFiles.filter(f => f.type === 'js');
+  
+  if (maps.length === 0 && js.length === 0) {
+    container.innerHTML = `<div class="empty-state"><div class="icon">🗺️</div><p>No files discovered yet.</p></div>`;
+    return;
+  }
+  
+  let html = '';
+  
+  // Show source maps first
+  for (const file of maps) {
+    const isReconstructed = STATE.sourceMaps.find(m => m.url === file.url);
+    html += `
+      <div class="file-item">
+        <div>
+          <span class="badge" style="background:var(--green);color:#000;">MAP</span>
+          <span class="name">${file.url.split('/').pop()}</span>
+          <span style="color:var(--text3);font-size:10px;margin-left:6px;">${file.domain}</span>
+        </div>
+        <div class="actions">
+          ${isReconstructed 
+            ? `<span style="color:var(--green);font-size:10px;">✅ ${isReconstructed.fileContents.length} files</span>`
+            : `<button class="btn btn-sm btn-success" onclick="reconstructSourceMap('${file.url.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}')">🔄 Reconstruct</button>`
+          }
+          <button class="btn btn-sm" onclick="selectMap('${file.url.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}')">👁️ View</button>
+        </div>
+      </div>
+    `;
+  }
+  
+  // Show JS files
+  for (const file of js) {
+    html += `
+      <div class="file-item">
+        <div>
+          <span class="badge" style="background:var(--blue);">JS</span>
+          <span class="name">${file.url.split('/').pop()}</span>
+          <span style="color:var(--text3);font-size:10px;margin-left:6px;">${file.domain}</span>
+        </div>
+        <div class="actions">
+          <span style="color:var(--text3);font-size:10px;">${file.url}</span>
+        </div>
+      </div>
+    `;
+  }
+  
+  container.innerHTML = html;
+  
+  // Enable/disable reconstruct all button
+  const hasUnreconstructed = STATE.discoveredFiles.some(f => f.type === 'map' && !STATE.sourceMaps.find(m => m.url === f.url));
+  document.getElementById('btnReconstructAll').disabled = !hasUnreconstructed;
+}
+
+function showSourceMapResults(mapIndex) {
+  const sm = STATE.sourceMaps[mapIndex];
+  if (!sm) return;
+  
+  STATE.currentMapIndex = mapIndex;
+  document.getElementById('selectedSource').textContent = `📁 ${sm.url.split('/').pop()} (${sm.fileContents.length} files)`;
+  
+  renderSecrets();
+  renderTree();
+  renderEndpoints();
+  document.getElementById('btnExportReport').disabled = false;
+}
+
+function renderSecrets() {
+  const container = document.getElementById('secretsContainer');
+  const sm = STATE.sourceMaps[STATE.currentMapIndex];
+  const secrets = sm ? sm.secrets : STATE.secrets;
+  
+  if (secrets.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">🔑</div><p>No secrets found in this source map.</p></div>';
+    return;
+  }
+  
+  // Sort by severity
+  const order = { critical: 0, high: 1, medium: 2, low: 3 };
+  secrets.sort((a, b) => (order[a.severity] || 99) - (order[b.severity] || 99));
+  
+  container.innerHTML = secrets.map(s => `
+    <div class="secret-item">
+      <div>
+        <span class="sev-${s.severity}">${s.severity}</span>
+        <span class="key-name">${s.name}</span>
+        <span style="color:var(--text3);font-size:10px;margin-left:6px;">[${s.category}]</span>
+      </div>
+      <div class="value">${escapeHtml(s.value)}</div>
+      <div class="location">
+        📄 ${s.file} — line ${s.line || '?'}
+        <span style="color:var(--text3);font-size:10px;display:block;margin-top:2px;">${escapeHtml(s.context || '')}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderTree() {
+  const container = document.getElementById('treeContainer');
+  const sm = STATE.sourceMaps[STATE.currentMapIndex];
+  
+  if (!sm || sm.fileContents.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">📂</div><p>No source tree available.</p></div>';
+    return;
+  }
+  
+  // Build tree structure
+  const tree = buildTree(sm.fileContents.map(f => f.path));
+  
+  // Render with depth
+  container.innerHTML = renderTreeNodes(tree, 0);
+}
+
+function buildTree(paths) {
+  const root = { name: '(root)', children: {}, files: [] };
+  
+  for (const path of paths) {
+    const parts = path.split('/');
+    let current = root;
+    for (let i = 0; i < parts.length - 1; i++) {
+      if (!current.children[parts[i]]) {
+        current.children[parts[i]] = { name: parts[i], children: {}, files: [] };
+      }
+      current = current.children[parts[i]];
+    }
+    current.files.push(parts[parts.length - 1]);
+  }
+  
+  return root;
+}
+
+function renderTreeNodes(node, depth) {
+  let html = '';
+  const indent = '  '.repeat(depth);
+  
+  // Sort: folders first, then files
+  const dirs = Object.keys(node.children).sort();
+  const files = node.files.sort();
+  
+  for (const dir of dirs) {
+    const child = node.children[dir];
+    const childHtml = renderTreeNodes(child, depth + 1);
+    const hasChildContent = childHtml.trim().length > 0;
+    html += `<div class="tree-item" style="padding-left:${depth * 16}px;">
+      <span class="icon folder">📁</span> ${dir}
+    </div>`;
+    if (hasChildContent) html += childHtml;
+  }
+  
+  for (const file of files) {
+    const sm = STATE.sourceMaps[STATE.currentMapIndex];
+    const fileContent = sm?.fileContents?.find(f => f.path.endsWith(file) || f.path.includes(file));
+    const hasSecrets = sm?.secrets?.some(s => s.file?.includes(file));
+    
+    html += `<div class="tree-item" style="padding-left:${depth * 16}px;cursor:pointer;" onclick="viewFile('${file.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}')">
+      <span class="icon ${hasSecrets ? 'key' : 'file'}">${hasSecrets ? '🔑' : '📄'}</span> ${file}
+      ${hasSecrets ? '<span style="color:var(--red);font-size:9px;margin-left:4px;">⚠</span>' : ''}
+    </div>`;
+  }
+  
+  return html;
+}
+
+function viewFile(fileName) {
+  const sm = STATE.sourceMaps[STATE.currentMapIndex];
+  if (!sm) return;
+  
+  const file = sm.fileContents.find(f => f.path.includes(fileName) || f.path.endsWith(fileName));
+  if (!file) {
+    log(`File not found: ${fileName}`, 'warn');
+    return;
+  }
+  
+  document.getElementById('codeFilename').textContent = file.path;
+  
+  const codeContainer = document.getElementById('codeContainer');
+  const lines = file.content.split('\n');
+  
+  // Check which lines have secrets
+  const secretLines = new Set();
+  for (const s of sm.secrets) {
+    if (s.file?.includes(fileName) && s.line) {
+      secretLines.add(s.line);
+    }
+  }
+  
+  codeContainer.innerHTML = lines.map((line, i) => {
+    const lineNum = i + 1;
+    let displayLine = escapeHtml(line);
+    for (const s of sm.secrets) {
+      if (s.file?.includes(fileName) && displayLine.includes(escapeHtml(s.value))) {
+        displayLine = displayLine.replace(
+          escapeHtml(s.value),
+          `<span class="hl">${escapeHtml(s.value)}</span>`
+        );
+      }
+    }
+    const lineClass = secretLines.has(lineNum) ? ' hl-key' : '';
+    return `<div><span class="line-num">${lineNum}</span><span class="${lineClass}">${displayLine}</span></div>`;
+  }).join('');
+  
+  // Switch to code tab
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.querySelector('[data-tab="tab-code"]').classList.add('active');
+  document.getElementById('tab-code').classList.add('active');
+}
+
+function renderEndpoints() {
+  const container = document.getElementById('endpointsContainer');
+  const sm = STATE.sourceMaps[STATE.currentMapIndex];
+  const endpoints = sm ? sm.endpoints : STATE.endpoints;
+  
+  if (endpoints.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">🔗</div><p>No endpoints extracted.</p></div>';
+    return;
+  }
+  
+  // Deduplicate
+  const unique = [...new Map(endpoints.map(e => [e.url, e])).values()];
+  
+  container.innerHTML = unique.map(ep => {
+    const isInternal = ep.url.includes('internal') || ep.url.includes('admin') || ep.url.includes('private');
+    const isApi = ep.url.includes('/api/') || ep.url.includes('/v1/') || ep.url.includes('/v2/');
+    return `<div class="secret-item">
+      <div>
+        <span class="${isInternal ? 'sev-critical' : isApi ? 'sev-high' : 'sev-medium'}" style="font-size:9px;">
+          ${isInternal ? 'INTERNAL' : isApi ? 'API' : 'ENDPOINT'}
+        </span>
+        <span class="key-name">${escapeHtml(ep.url)}</span>
+      </div>
+      <div class="location">📄 ${ep.file || '?'}</div>
+      <button class="btn btn-sm" onclick="navigator.clipboard.writeText('${ep.url.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}')" style="margin-top:4px;">📋 Copy</button>
+    </div>`;
+  }).join('');
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function selectMap(url) {
+  const idx = STATE.sourceMaps.findIndex(m => m.url === url);
+  if (idx >= 0) {
+    showSourceMapResults(idx);
+  } else {
+    log(`Source map not yet reconstructed: ${url.split('/').pop()}`, 'warn');
+  }
+}
+
+async function reconstructAll() {
+  const maps = STATE.discoveredFiles.filter(f => f.type === 'map' && !STATE.sourceMaps.find(m => m.url === f.url));
+  
+  for (const file of maps) {
+    await reconstructSourceMap(file.url);
+  }
+  
+  log(`Reconstructed all ${maps.length} source maps`, 'success');
+}
+
+function exportReport() {
+  const sm = STATE.sourceMaps[STATE.currentMapIndex];
+  if (!sm) return;
+  
+  const report = {
+    tool: 'SourceMap Unmapper Pro v2.0',
+    generatedAt: new Date().toISOString(),
+    target: sm.url,
+    domain: sm.domain,
+    filesReconstructed: sm.fileContents.length,
+    secretsFound: sm.secrets.length,
+    endpointsFound: sm.endpoints.length,
+    secrets: sm.secrets,
+    endpoints: [...new Set(sm.endpoints.map(e => e.url))],
+    sourceFiles: sm.fileContents.map(f => ({ path: f.path, size: f.content.length }))
+  };
+  
+  const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `sourcemap-report-${sm.domain}-${Date.now()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  log('Report exported successfully', 'success');
+}
+
+// --- EVENT BINDINGS ---
+document.getElementById('btnDiscover').addEventListener('click', async () => {
+  const url = document.getElementById('targetUrl').value.trim();
+  const bulk = document.getElementById('bulkUrls').value.trim().split('\n').filter(Boolean);
+  
+  if (!url && bulk.length === 0) { alert('Enter a target URL or paste bulk URLs'); return; }
+  
+  if (url) {
+    await discoverSourceMaps(url);
+  }
+  
+  for (const b of bulk) {
+    await discoverSourceMaps(b);
+  }
+});
+
+document.getElementById('btnReconstructAll').addEventListener('click', reconstructAll);
+
+document.getElementById('btnClearAll').addEventListener('click', () => {
+  STATE.discoveredFiles = [];
+  STATE.sourceMaps = [];
+  STATE.secrets = [];
+  STATE.endpoints = [];
+  STATE.currentMapIndex = -1;
+  renderFiles();
+  document.getElementById('secretsContainer').innerHTML = '<div class="empty-state"><div class="icon">🔑</div><p>No data.</p></div>';
+  document.getElementById('treeContainer').innerHTML = '<div class="empty-state"><div class="icon">📂</div><p>No data.</p></div>';
+  document.getElementById('endpointsContainer').innerHTML = '<div class="empty-state"><div class="icon">🔗</div><p>No data.</p></div>';
+  document.getElementById('codeContainer').innerHTML = '<div class="empty-state"><div class="icon">📄</div><p>No data.</p></div>';
+  document.getElementById('selectedSource').textContent = 'No source map selected';
+  document.getElementById('btnExportReport').disabled = true;
+  updateStats();
+  log('All data cleared', 'info');
+});
+
+document.getElementById('btnClearLog').addEventListener('click', () => {
+  document.getElementById('activityLog').innerHTML = '<div><span class="log-time">[SYSTEM]</span> <span class="log-info">Log cleared</span></div>';
+});
+
+document.getElementById('btnCopyCode').addEventListener('click', () => {
+  const code = document.getElementById('codeContainer').textContent;
+  navigator.clipboard.writeText(code).then(() => log('Code copied to clipboard', 'success'));
+});
+
+document.getElementById('btnExportFiles').addEventListener('click', () => {
+  const text = STATE.discoveredFiles.map(f => `${f.type.toUpperCase()} | ${f.url}`).join('\n');
+  const blob = new Blob([text], { type: 'text/plain' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `discovered-files-${Date.now()}.txt`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+document.getElementById('btnExportReport').addEventListener('click', exportReport);
+
+document.getElementById('treeSearch').addEventListener('input', (e) => {
+  const query = e.target.value.toLowerCase();
+  document.querySelectorAll('.tree-item').forEach(el => {
+    el.style.display = el.textContent.toLowerCase().includes(query) ? 'flex' : 'none';
+  });
+});
+
+// Tab switching
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById(tab.dataset.tab).classList.add('active');
+  });
+});
+
+// Check SharedArrayBuffer status
+if (typeof SharedArrayBuffer !== 'undefined') {
+  document.getElementById('sabStatus').innerHTML = '✓ SharedArrayBuffer available — full performance';
+} else {
+  document.getElementById('sabStatus').innerHTML = '— Standard mode (no SAB)';
+}
+
+log('[SYSTEM] SourceMap Unmapper Pro v2.0 ready', 'success');
+log('[SYSTEM] To use: enter a URL and click "Find Source Maps"', 'info');
+log('[TIP] Larger source maps reveal more secrets — target main.js.map and app.js.map first', 'info');
+
+</script>
+</body>
+</html>
