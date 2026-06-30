@@ -100,6 +100,13 @@ SourceMap Unmapper Pro v2.0 │ ├── 🌐 Web GUI (index.html) │ ├─�
 
 ## 📦 Installation
 
+### Quick Clone
+
+```bash
+git clone https://github.com/jojin1709/sourcemap-unmapper.git
+cd sourcemap-unmapper
+```
+
 ### Web GUI — Option 1: Open Directly
 
 ```bash
@@ -107,12 +114,13 @@ SourceMap Unmapper Pro v2.0 │ ├── 🌐 Web GUI (index.html) │ ├─�
 # 1. Save "index.html" to your desktop
 # 2. Double-click it
 # 3. It works immediately in your browser
-Web GUI — Option 2: Host for Free
-GitHub Pages (5 minutes)
-bash
+```
 
+### Web GUI — Option 2: Host for Free
 
+#### GitHub Pages (5 minutes)
 
+```bash
 # 1. Create a GitHub repository
 git init
 git add index.html
@@ -122,28 +130,28 @@ git push -u origin main
 
 # 2. Go to Settings → Pages → Source: main branch
 # 3. Your tool is live at: https://YOUR_USERNAME.github.io/sourcemap-unmapper/
-Vercel (2 minutes)
-bash
+```
 
+#### Vercel (2 minutes)
 
-
+```bash
 # 1. Go to vercel.com
 # 2. Sign in with GitHub
 # 3. Drag and drop the HTML file
 # 4. Done. Instant HTTPS URL.
-Netlify (2 minutes)
-bash
+```
 
+#### Netlify (2 minutes)
 
-
+```bash
 # 1. Go to netlify.com
 # 2. Drag and drop the HTML file
 # 3. Done. Instant URL.
-Terminal CLI — Option 3: Python Script
-bash
+```
 
+### Terminal CLI — Option 3: Python Script
 
-
+```bash
 # Requirements: Python 3.6+, pip
 pip install requests
 
@@ -153,22 +161,23 @@ curl -O https://your-host/sourcemap_unmapper.py
 
 # Make executable
 chmod +x sourcemap_unmapper.py
-🌐 Usage — Web GUI (HTML)
-Quick Start
+```
+### Usage — Web GUI (HTML)
 
+#### Quick Start
 
-
-1. Open index.html in your browser
-2. Enter a target URL:  https://target.com
+1. Open `index.html` in your browser
+2. Enter a target URL: `https://target.com`
 3. Click "🔍 Find Source Maps"
 4. Wait for discovery to complete
-5. Click "🔄 Reconstruct" on any found .map file
+5. Click "🔄 Reconstruct" on any found `.map` file
 6. View results in the tabs:
-   ├── 🔑 Secrets  — All leaked credentials & tokens
-   ├── 📂 Source Tree — Browse the full project structure
-   ├── 🔗 Endpoints — All API routes found
-   └── 📄 Code View — Read original source code
-Screenshot Walkthrough
+   - 🔑 Secrets — All leaked credentials & tokens
+   - 📂 Source Tree — Browse the full project structure
+   - 🔗 Endpoints — All API routes found
+   - 📄 Code View — Read original source code
+
+#### Screenshot Walkthrough
 
 
 
@@ -200,7 +209,7 @@ Screenshot Walkthrough
 │                                                             │
 │  [🔑 Secrets] [📂 Tree] [🔗 Endpoints] [📄 Code]          │
 │  ┌─────────────────────────────────────────────────────────┐│
-│  │ 🔴 CRITICAL AWS Access Key: AKIAXXXXXXXXXXXXXXXX       ││
+│  │ 🔴 CRITICAL AWS Access Key: AKIA_EXAMPLE_KEY_ID       ││
 │  │ 🔴 CRITICAL JWT Token: EXAMPLE_JWT_TOKEN        ││
 │  │ 🔴 CRITICAL MongoDB URI: mongodb+srv://admin:...       ││
 │  │ 🟡 HIGH Stripe Secret: sk_live_EXAMPLE_KEY                ││
@@ -208,10 +217,10 @@ Screenshot Walkthrough
 │  │ 🟢 MEDIUM Debug Mode: debug=true                       ││
 │  └─────────────────────────────────────────────────────────┘│
 └─────────────────────────────────────────────────────────────┘
-Features Explained
+### Features Explained
 
-
-Button / Feature	What It Does
+| Button / Feature | What It Does |
+|------------------|--------------|
 🔍 Find Source Maps	Crawls the target, finds all JS files and source maps
 Bulk URLs textarea	Paste multiple targets — scans each one
 Auto-reconstruct	Automatically rebuilds source code from maps
@@ -221,12 +230,11 @@ Extract endpoints	Finds all API routes, admin panels, internal paths
 👁️ View	Shows analysis results for that source map
 📥 Export Report	Downloads full JSON report with all findings
 🗑 Clear All	Resets all data
-💻 Usage — Terminal CLI (Python)
-Quick Start
-bash
+### Usage — Terminal CLI (Python)
 
+#### Quick Start
 
-
+```bash
 # Scan a single target
 python3 sourcemap_unmapper.py https://target.com
 
@@ -235,7 +243,9 @@ python3 sourcemap_unmapper.py targets.txt
 
 # Scan and get instant results
 python3 sourcemap_unmapper.py https://example.com
-Example targets.txt file
+```
+
+#### Example `targets.txt` file
 
 
 
@@ -266,8 +276,8 @@ $ python3 sourcemap_unmapper.py https://target.com
 
   [CRITICAL] AWS Access Key
     File: src/config/aws.ts:15
-    Value: AKIAXXXXXXXXXXXXXXXX
-    Context: ...awsConfig = { accessKeyId: 'AKIAXXXXXXXXXXXXXXXX', secretAccessKey: '...
+    Value: YOUR_AWS_ACCESS_KEY_HERE
+    Context: ...awsConfig = { accessKeyId: 'AKIA_EXAMPLE_KEY_ID', secretAccessKey: '...
 
   [CRITICAL] JWT Token
     File: src/config/auth.ts:42
@@ -308,11 +318,9 @@ Medium: 9
 Low: 0
 
 [+] Full report saved to: sourcemap_report.json
-Command-Line Options
-bash
+### Command-Line Options
 
-
-
+```bash
 python3 sourcemap_unmapper.py <target> [options]
 
 Arguments:
@@ -322,14 +330,14 @@ Options (edit in script):
   - TIMEOUT        Request timeout in seconds (default: 10)
   - MAX_JS_FILES   Max JS files to scan per target (default: 20)
   - OUTPUT_FILE    Report filename (default: sourcemap_report.json)
-🔑 Secret Detection Patterns (100+)
+### 🔑 Secret Detection Patterns (100+)
 SourceMap Unmapper scans for 100+ regex patterns across these categories:
 
 🔴 Critical Severity
 
 
 Pattern	Example
-AWS Access Key ID	AKIAXXXXXXXXXXXXXXXX
+AWS Access Key ID	AKIA_EXAMPLE_KEY_ID
 AWS Secret Key	wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
 Google API Key	AIzaSyA_1234567890abcdefghijklmnopqrstuvwxyz
 GitHub Personal Token	ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
@@ -412,95 +420,98 @@ Rollbar Token	access_token = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 Bugsnag Key	bugsnag_key = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 Sauce Labs Token	sauce_token = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
 Caddy Secret	caddy_secret = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-🎯 Real-World Attack Scenarios
-Scenario 1: The $25,000 JWT Secret ($10k-$25k bounty)
+### 🎯 Real-World Attack Scenarios
 
+#### Scenario 1: The $25,000 JWT Secret ($10k-$25k bounty)
 
+**Target:** Major SaaS platform
+**Tool:** SourceMap Unmapper
 
-Target: Major SaaS platform
-Tool: SourceMap Unmapper
+1. `python3 sourcemap_unmapper.py https://app.target.com`
 
-1. python3 sourcemap_unmapper.py https://app.target.com
-
-2. Finding:
+2. **Finding:**
+   ```
    [CRITICAL] JWT Token
      File: src/config/auth.ts:42
      Value: eyJ_EXAMPLE_JWT_TOKEN...
+   ```
 
-3. Exploitation:
+3. **Exploitation:**
    - Decode the JWT (it's base64) → reveals the signing secret
-   - Forge admin JWT tokens: { "role": "admin", "user_id": 1 }
+   - Forge admin JWT tokens: `{ "role": "admin", "user_id": 1 }`
    - Access all admin endpoints without authentication
 
-4. Bounty: $15,000 - $25,000
-Scenario 2: AWS Account Takeover ($5k-$10k bounty)
+4. **Bounty:** $15,000 - $25,000
 
+#### Scenario 2: AWS Account Takeover ($5k-$10k bounty)
 
+**Target:** E-commerce platform
+**Tool:** SourceMap Unmapper
 
-Target: E-commerce platform
-Tool: SourceMap Unmapper
+1. `python3 sourcemap_unmapper.py https://shop.target.com`
 
-1. python3 sourcemap_unmapper.py https://shop.target.com
-
-2. Finding:
+2. **Finding:**
+   ```
    [CRITICAL] AWS Access Key
      File: src/services/s3Upload.ts:12
-     Value: AKIAXXXXXXXXXXXXXXXX
+     Value: AKIA_EXAMPLE_ACCESS_KEY
+   ```
 
-3. Exploitation:
-   - Use AWS CLI: aws configure
-   - List S3 buckets: aws s3 ls
+3. **Exploitation:**
+   - Use AWS CLI: `aws configure`
+   - List S3 buckets: `aws s3 ls`
    - Find customer PII, payment data, internal documents
    - If keys have IAM privileges → full AWS account compromise
 
-4. Bounty: $5,000 - $10,000
-Scenario 3: Admin Panel Discovery ($2k-$5k bounty)
+4. **Bounty:** $5,000 - $10,000
 
+#### Scenario 3: Admin Panel Discovery ($2k-$5k bounty)
 
+**Target:** Banking application
+**Tool:** SourceMap Unmapper
 
-Target: Banking application
-Tool: SourceMap Unmapper
+1. `python3 sourcemap_unmapper.py https://bank.target.com`
 
-1. python3 sourcemap_unmapper.py https://bank.target.com
-
-2. Finding:
+2. **Finding:**
+   ```
    [HIGH] Admin Endpoint
      File: src/routes/adminRoutes.ts:8
      Value: /api/internal/admin/user-management
+   ```
 
-3. Exploitation:
-   - Visit: https://bank.target.com/api/internal/admin/user-management
+3. **Exploitation:**
+   - Visit: `https://bank.target.com/api/internal/admin/user-management`
    - No authentication on the endpoint
    - Can list, modify, delete any user account
    - Escalate to full admin access
 
-4. Bounty: $3,000 - $8,000
-Scenario 4: Database Credentials + Full Data Access ($10k-$20k bounty)
+4. **Bounty:** $3,000 - $8,000
 
+#### Scenario 4: Database Credentials + Full Data Access ($10k-$20k bounty)
 
+**Target:** Social media platform
+**Tool:** SourceMap Unmapper
 
-Target: Social media platform
-Tool: SourceMap Unmapper
+1. `python3 sourcemap_unmapper.py https://social.target.com`
 
-1. python3 sourcemap_unmapper.py https://social.target.com
-
-2. Finding:
+2. **Finding:**
+   ```
    [CRITICAL] MongoDB URI
      File: src/config/database.ts:8
      Value: mongodb+srv://admin:SuperSecurePass@cluster.xxxxx.mongodb.net/production
+   ```
 
-3. Exploitation:
+3. **Exploitation:**
    - Use MongoDB Compass or CLI to connect
    - Access ALL user data: emails, passwords, messages, payment info
    - Complete database compromise
 
-4. Bounty: $10,000 - $20,000
-Scenario 5: Business Logic Exploitation ($5k-$50k bounty)
+4. **Bounty:** $10,000 - $20,000
 
+#### Scenario 5: Business Logic Exploitation ($5k-$50k bounty)
 
-
-Target: Fintech application
-Tool: SourceMap Unmapper (Code View tab)
+**Target:** Fintech application
+**Tool:** SourceMap Unmapper (Code View tab)
 
 1. Open the reconstructed source tree
 2. Browse to: src/services/transactionService.ts
@@ -520,20 +531,20 @@ Tool: SourceMap Unmapper (Code View tab)
    - Race condition on balance check
 
 5. Bounty: $5,000 - $50,000 (depending on impact)
-📊 Interpreting Results
+### 📊 Interpreting Results
 Severity Guide
 
 
-Severity	What It Means	Action
-🔴 CRITICAL	Direct exploit: credentials work right now	Test immediately, report urgently
-🟡 HIGH	Significant information leak, exploitable	Investigate and chain with other bugs
-🟢 MEDIUM	Useful recon data, informational	Store for later use
-🔵 LOW	Minor leak, may be useful in chaining	Note and move on
-Report Structure (JSON)
-json
+Severity | What It Means | Action
+---------|---------------|-------|
+🔴 CRITICAL | Direct exploit: credentials work right now | Test immediately, report urgently
+🟡 HIGH | Significant information leak, exploitable | Investigate and chain with other bugs
+🟢 MEDIUM | Useful recon data, informational | Store for later use
+🔵 LOW | Minor leak, may be useful in chaining | Note and move on
 
+#### Report Structure (JSON)
 
-
+```json
 {
   "tool": "SourceMap Unmapper Pro v2.0",
   "target": "https://target.com",
@@ -549,10 +560,10 @@ json
     {
       "type": "AWS Access Key",
       "severity": "CRITICAL",
-      "value": "AKIAXXXXXXXXXXXXXXXX",
+      "value": "AKIA_EXAMPLE_KEY_ID",
       "file": "src/config/aws.ts",
       "line": 15,
-      "context": "...awsConfig = { accessKeyId: 'AKIAXXXXXXXXXXXXXXXX'..."
+      "context": "...awsConfig = { accessKeyId: 'AKIA_EXAMPLE_KEY_ID'..."
     }
   ],
   "endpoints": [
@@ -561,101 +572,112 @@ json
     "https://internal-db.internal.company.com:5432"
   ]
 }
-⚠️ CORS & Limitations
-Web GUI (HTML) Limitation
+### ⚠️ CORS & Limitations
+
+#### Web GUI (HTML) Limitation
+
 The HTML file runs in YOUR browser. The browser enforces CORS (Cross-Origin Resource Sharing). This means:
 
+| Target Behavior | Result |
+|-----------------|--------|
+| Target sends `Access-Control-Allow-Origin: *` | ✅ Works automatically |
+| Target sends NO CORS headers | ❌ Blocked by browser |
+| You host the HTML on the same domain as the target | ✅ Works (unlikely scenario) |
 
+> **Fix:** Use the Python CLI version which has no CORS limits.
 
-Target Behavior	Result
-Target sends Access-Control-Allow-Origin: *	✅ Works automatically
-Target sends NO CORS headers	❌ Blocked by browser
-You host the HTML on the same domain as the target	✅ Works (unlikely scenario)
-Fix: Use the Python CLI version which has NO CORS limits.
+#### Python CLI (No Limitations)
 
-Python CLI (No Limitations)
-The Python script uses requests library which bypasses browser CORS entirely. It works on ANY target with zero limitations.
+The Python script uses the `requests` library which bypasses browser CORS entirely. It works on ANY target with zero limitations.
 
-Rate Limiting
+#### Rate Limiting
+
 Some targets will rate-limit or block rapid requests. The script uses:
+- Polite delays between requests
+- Real browser User-Agent headers
+- Configurable timeout values
 
-Polite delays between requests
-Real browser User-Agent headers
-Configurable timeout values
-False Positives
+#### False Positives
+
 Some regex patterns may produce false positives (e.g., a random base64 string matching "JWT token" pattern). Always verify findings manually before reporting.
 
-❓ FAQ
-Q: Is this legal?
+### ❓ FAQ
+#### Q: Is this legal?
+
 A: Yes, when used on your own applications or applications you have explicit written authorization to test. This is a tool for authorized penetration testers and bug bounty hunters operating within scope.
 
-Q: Do I need to pay for anything?
-A: No. Both versions are completely free. The HTML file requires no hosting (open it from your desktop). The Python script requires only pip install requests.
+#### Q: Do I need to pay for anything?
 
-Q: Will the target know I'm scanning them?
+A: No. Both versions are completely free. The HTML file requires no hosting (open it from your desktop). The Python script requires only `pip install requests`.
+
+#### Q: Will the target know I'm scanning them?
+
 A: Yes. Your IP address will appear in their server logs making HTTP requests. Use a VPN or proxy if you need anonymity.
 
-Q: What if the target doesn't have source maps?
+#### Q: What if the target doesn't have source maps?
+
 A: Many don't. Move to the next target. Source maps are a "cherry on top" recon technique, not guaranteed.
 
-Q: HTML file doesn't find anything on my target
+#### Q: HTML file doesn't find anything on my target
+
 A: Try the Python CLI version. The browser CORS restriction blocks many targets. Python has no such restriction.
 
-Q: The Python script says "requests not found"
-A: Run pip install requests or pip3 install requests.
+#### Q: The Python script says "requests not found"
 
-Q: Can I scan private/internal applications?
+A: Run `pip install requests` or `pip3 install requests`.
+
+#### Q: Can I scan private/internal applications?
+
 A: Only if you own them or have explicit authorization. Scanning internal apps without permission is illegal.
 
-Q: How do I submit findings to bug bounty programs?
-A: Use the "Export Report" button (HTML) or use the saved sourcemap_report.json (Python). Include:
+#### Q: How do I submit findings to bug bounty programs?
 
-The source map URL
-The reconstructed file path
-The exact secret/endpoint found
-Proof of exploitability (e.g., using the key to access AWS)
-Q: What's the best target type?
-A: React apps built with Create React App (CRA) or Next.js. These often have devtool: 'source-map' in production by default. Look for main.*.js.map, app.*.js.map, bundle.*.js.map.
+A: Use the "Export Report" button (HTML) or use the saved `sourcemap_report.json` (Python). Include:
 
-Q: Can I combine with other tools?
+- The source map URL
+- The reconstructed file path
+- The exact secret/endpoint found
+- Proof of exploitability (e.g., using the key to access AWS)
+
+#### Q: What's the best target type?
+
+A: React apps built with Create React App (CRA) or Next.js. These often have `devtool: 'source-map'` in production by default. Look for `main.*.js.map`, `app.*.js.map`, `bundle.*.js.map`.
+
+#### Q: Can I combine with other tools?
+
 A: Yes. Common workflows:
-
-Use Subfinder/Amass → find subdomains
-Use gau/waybackurls → find historical JS URLs
-Use SourceMap Unmapper → find secrets in source maps
 Use Race Trigger → exploit race conditions found in the source
-📥 Exporting Reports
-Web GUI Export
+### 📥 Exporting Reports
 
-
+#### Web GUI Export
 
 1. Reconstruct a source map
 2. Click "📥 Export Report" button
-3. Downloads: sourcemap-report-{domain}-{timestamp}.json
-Python CLI Export
-bash
+3. Downloads: `sourcemap-report-{domain}-{timestamp}.json`
 
+#### Python CLI Export
 
-
+```bash
 # Report auto-saves to:
 sourcemap_report.json
 
 # Custom filename (edit script):
 # OUTPUT_FILE = "my-report.json"
-Report Format
+```
+
+#### Report Format
+
 The exported JSON includes:
 
-Target URL and scan timestamp
-Summary statistics
-All secrets with severity, file, line number, context
-All discovered endpoints
-Full source tree structure
-Bug bounty submission template:
+- Target URL and scan timestamp
+- Summary statistics
+- All secrets with severity, file, line number, context
+- All discovered endpoints
+- Full source tree structure
 
-markdown
+**Bug bounty submission template:**
 
-
-
+```markdown
 ## Vulnerability: Sensitive Data Exposure via JavaScript Source Map
 
 **Target:** https://target.com
@@ -668,7 +690,7 @@ https://target.com/static/js/main.a1b2c3.js.map
 This source map reconstructs the original application source code and contains:
 
 1. **[CRITICAL] AWS Access Key** — src/config/aws.ts:15
-   Value: AKIAXXXXXXXXXXXXXXXX
+   Value: AKIA_EXAMPLE_KEY_ID
 
 2. **[CRITICAL] JWT Secret** — src/config/auth.ts:42
    Value: eyJ_EXAMPLE_JWT_TOKEN...
@@ -686,57 +708,67 @@ An attacker can:
 - Disable source map generation in production builds
 - Remove `devtool: 'source-map'` from webpack config
 - Set `SourceMap: hidden` or remove .map files from production
-🚀 Workflow Recommendations
-Best for Bug Bounty Beginners
+### 🚀 Workflow Recommendations
 
-
+#### Best for Bug Bounty Beginners
 
 1. Gather targets from public bug bounty programs
 2. Run Python CLI on each target:
+   ```
    python3 sourcemap_unmapper.py https://target.com
+   ```
 3. Review findings
 4. Test CRITICAL secrets immediately
 5. Report with proof
-Best for Experienced Hunters
 
-
+#### Best for Experienced Hunters
 
 1. Use Subfinder to find all subdomains:
+   ```
    subfinder -d target.com -o subs.txt
+   ```
 
 2. Find historical JS URLs:
+   ```
    cat subs.txt | gau --js > js-urls.txt
+   ```
 
 3. Find source maps in JS files:
+   ```
    cat js-urls.txt | while read url; do
      curl -s "$url" | grep -oP 'sourceMappingURL=\K[^\s]+'
    done > map-urls.txt
+   ```
 
 4. Scan all source maps:
+   ```
    python3 sourcemap_unmapper.py map-urls.txt
+   ```
 
 5. Chain findings with exploitation tools
-Best Combined Setup
-bash
 
+#### Best Combined Setup
 
-
+```bash
 # Terminal 1: Python CLI for unlimited scanning
 python3 sourcemap_unmapper.py targets.txt
 
 # Terminal 2: Open HTML in browser for visual analysis
 open index.html
 # → Open the saved sourcemap_report.json for visual browsing
-🛡️ Responsible Disclosure
+```
+### 🛡️ Responsible Disclosure
+
 When you discover secrets in source maps:
 
-Document everything — export the JSON report
-Verify the secret works — don't report false positives
-Assess impact — what can an attacker achieve?
-Report responsibly — follow the target's disclosure policy
-DO NOT — use the found credentials beyond verification
-DO NOT — dump or exfiltrate data
-📄 License
+- **Document everything** — export the JSON report
+- **Verify the secret works** — don't report false positives
+- **Assess impact** — what can an attacker achieve?
+- **Report responsibly** — follow the target's disclosure policy
+- **DO NOT** use the found credentials beyond verification
+- **DO NOT** dump or exfiltrate data
+
+### 📄 License
 
 
 
@@ -759,8 +791,9 @@ modification, are permitted provided that:
 1. This notice remains intact
 2. The software is used only for lawful security testing
 3. Users comply with all applicable laws and regulations
-🙏 Credits
-Secret Patterns: Based on truffleHog, Gitleaks, and 100+ real bug bounty reports
-Source Map Spec: Mozilla source-map library
-Testing: Verified against 50+ real-world targets with disclosed source maps
-```
+
+### 🙏 Credits
+
+- **Secret Patterns:** Based on truffleHog, Gitleaks, and 100+ real bug bounty reports
+- **Source Map Spec:** Mozilla `source-map` library
+- **Testing:** Verified against 50+ real-world targets with disclosed source maps
