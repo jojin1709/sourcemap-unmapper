@@ -688,6 +688,9 @@ async function discoverSourceMaps(url) {
     const smRegex = /sourceMappingURL=([^\s"']+)/g;
     while ((match = smRegex.exec(html)) !== null) {
       let smUrl = match[1];
+      if (smUrl.includes('(') || smUrl.includes('[') || smUrl.includes(')') || smUrl.includes('+') || smUrl.includes('*')) {
+        continue;
+      }
       try { smUrl = new URL(smUrl, url).href; } catch { continue; }
       if (!STATE.discoveredFiles.find(f => f.url === smUrl)) {
         STATE.discoveredFiles.push({ url: smUrl, type: 'map', domain, foundAt: Date.now() });
@@ -706,6 +709,9 @@ async function discoverSourceMaps(url) {
         const smMatch = jsContent.match(/\/\/#\s*sourceMappingURL=(.+)/);
         if (smMatch) {
           let mapUrl = smMatch[1].trim();
+          if (mapUrl.includes('(') || mapUrl.includes('[') || mapUrl.includes(')') || mapUrl.includes('+') || mapUrl.includes('*')) {
+            continue;
+          }
           try { mapUrl = new URL(mapUrl, jsUrl).href; } catch { continue; }
           
           if (!STATE.discoveredFiles.find(f => f.url === mapUrl)) {

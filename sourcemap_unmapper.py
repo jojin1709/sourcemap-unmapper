@@ -60,6 +60,8 @@ def find_js_files(url, timeout=10):
         if not match.group(1):
             continue
         sm = match.group(1)
+        if any(c in sm for c in ['(', '[', ')', '+', '*']):
+            continue
         sm_urls.append(urljoin(url, sm))
     
     print(f"[+] Found {len(js_urls)} JS files")
@@ -72,6 +74,8 @@ def find_js_files(url, timeout=10):
             match = re.search(r'//#\s*sourceMappingURL=(.+)', js_content)
             if match:
                 sm = match.group(1).strip()
+                if any(c in sm for c in ['(', '[', ')', '+', '*']):
+                    continue
                 sm_urls.append(urljoin(js_url, sm))
                 print(f"  [+] Found source map in: {js_url.split('/')[-1]}")
             
