@@ -94,7 +94,33 @@ Companies deploy this accidentally. You collect the bounties.
 
 ## 🛠️ Tool Overview
 
-SourceMap Unmapper Pro v2.0 │ ├── 🌐 Web GUI (index.html) │ ├── Single file — no installation, no server │ ├── Runs entirely in your browser │ ├── Visual: file tree, code viewer, results dashboard │ ├── Export reports as JSON │ └── Host for FREE on GitHub Pages, Vercel, Netlify │ ├── 💻 Terminal CLI (sourcemap_unmapper.py) │ ├── Python 3 script — one dependency (requests) │ ├── NO CORS LIMITATIONS — works on ANY target │ ├── Bulk scan 1000+ domains from a file │ ├── JSON report output │ └── Threaded for speed │ └── 📊 Combined Workflow Python CLI → scrapes targets → saves report.json Web GUI → opens report.json → visual analysis
+
+```text
+SourceMap Unmapper Pro v2.0
+├── 🌐 Web GUI (index.html)
+│   ├── Single file — no installation, no server
+│   ├── Runs entirely in your browser
+│   ├── Visual: file tree, code viewer, results dashboard
+│   ├── Export reports as JSON
+│   └── Host for FREE on GitHub Pages, Vercel, Netlify
+│
+└── 💻 Terminal CLI (sourcemap_unmapper.py)
+    ├── Python 3 script — one dependency (requests)
+    ├── NO CORS LIMITATIONS — works on ANY target
+    ├── Bulk scan 1000+ domains from a file
+    ├── JSON report output
+    └── Threaded for speed
+```
+
+```text
+📊 Combined Workflow:
+Python CLI ──(scrapes targets)──> saves report.json
+                                     │
+                                (open in GUI)
+                                     ▼
+Web GUI ◄────────────────────── visual analysis
+```
+
 
 ---
 

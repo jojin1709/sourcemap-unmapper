@@ -45,7 +45,7 @@ def find_js_files(url, timeout=10):
         resp = requests.get(url, timeout=timeout, headers={'User-Agent': 'Mozilla/5.0'})
         html = resp.text
     except Exception as e:
-        print(f"[-] Failed to fetch: {e}")
+        print(f"[-] Failed to fetch {url}: {e}")
         return [], []
     
     # Find script tags
@@ -57,6 +57,8 @@ def find_js_files(url, timeout=10):
     # Find sourceMappingURL in HTML
     sm_urls = []
     for match in re.finditer(r'sourceMappingURL=([^\s"\'>]+)', html):
+        if not match.group(1):
+            continue
         sm = match.group(1)
         sm_urls.append(urljoin(url, sm))
     
@@ -192,20 +194,22 @@ Usage:
         targets = [sys.argv[1]]
     
     all_findings = []
-    
+    total_source_maps = 0
+
     for target in targets:
         js_urls, sm_urls = find_js_files(target)
-        
+        total_source_maps += len(sm_urls)
+
         for sm_url in sm_urls:
             findings = process_source_map(sm_url)
             all_findings.extend(findings)
-    
+
     # Summary
     print(f"\n{'='*60}")
     print(f"FINAL REPORT")
     print(f"{'='*60}")
     print(f"Targets scanned: {len(targets)}")
-    print(f"Source maps found: {len(sum([find_js_files(t)[1] for t in targets], []))}")
+    print(f"Source maps found: {total_source_maps}")
     print(f"Total secrets found: {len(all_findings)}")
     
     critical = [f for f in all_findings if f['severity'] == 'CRITICAL']
